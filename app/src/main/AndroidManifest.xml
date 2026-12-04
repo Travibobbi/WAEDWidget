@@ -9,6 +9,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:label="WA ED Insights"
+        android:networkSecurityConfig="@xml/waed_network_security"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 

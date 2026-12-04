@@ -1,5 +1,4 @@
-# New in 2.1.2
+# New in 2.1.3
 
-- When live refresh fails, the widget keeps the last saved figures and shows whether the failure occurred fetching WA Health, saving history, or displaying the result.
-- Install over the existing production app. Export History CSV first as a backup. Do not uninstall or clear storage.
-- This is a diagnostic update, not a confirmed fix for the refresh failure.
+- Restore compatibility with WA Health's updated DigiCert certificate on Android 13 and earlier. The added official public root is scoped to the exact WA Health hostname. Standard HTTPS and hostname verification remain enabled.
+- Export History CSV as a backup, then install the signed APK over your existing app. Do not uninstall or clear storage.
