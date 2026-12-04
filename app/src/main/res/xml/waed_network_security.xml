@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- WA Health switched to this public DigiCert root in November 2026.
+         Provide it only for the exact live ED hostname on Android 13 and older. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">www.health.wa.gov.au</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/digicert_tls_rsa4096_root_g5" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
