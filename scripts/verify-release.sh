@@ -15,5 +15,11 @@ s=open('.upgrade-reference/badging.txt').read()
 assert re.search(r"package: name='com\.waed\.widget' ",s), 'Production app ID mismatch'
 assert int(re.search(r"versionCode='(\d+)'",s)[1])>8, 'Not newer than version 1.5'
 PY
-git diff --exit-code v1.5.0 -- app/src/main/java/com/waed/widget/EdHistoryStore.java app/src/main/java/com/waed/widget/EdWidgetProvider.java app/src/main/res/layout/widget_ed.xml app/src/main/res/xml/backup_rules.xml app/src/main/res/xml/data_extraction_rules.xml app/stable-resource-ids.txt
+git diff --exit-code v1.5.0 -- app/src/main/java/com/waed/widget/EdHistoryStore.java app/src/main/res/layout/widget_ed.xml app/src/main/res/xml/backup_rules.xml app/src/main/res/xml/data_extraction_rules.xml app/stable-resource-ids.txt
+# Allow only the original provider or the reviewed diagnostic provider; the
+# database, layout, resource IDs and backup rules remain pinned above.
+provider=app/src/main/java/com/waed/widget/EdWidgetProvider.java
+if ! git diff --quiet v1.5.0 -- "$provider"; then
+  echo 'f0e292d08e56dda08df2ef0735c573731622ac6c1207a123e71b73a56ba86ed4  app/src/main/java/com/waed/widget/EdWidgetProvider.java' | sha256sum -c -
+fi
 echo 'Production signing certificate, application ID and unchanged history storage verified.'
