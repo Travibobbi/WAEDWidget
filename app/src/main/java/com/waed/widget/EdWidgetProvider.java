@@ -47,20 +47,32 @@ public class EdWidgetProvider extends AppWidgetProvider {
     private void refreshAll(Context context, AppWidgetManager manager, int[] ids) {
         final PendingResult pending = goAsync();
         EXECUTOR.execute(() -> {
+            String stage = "widget setup";
             try {
                 for (int id : ids) setStatus(context, manager, id, "Refreshing…");
+                stage = "WA Health fetch";
+                EdData current = WaHealthClient.fetch();
+                stage = "history save";
                 EdData data;
                 try (EdHistoryStore history = new EdHistoryStore(context)) {
                     // Preserve the pre-database cache as the first historical point
                     // when an existing installation upgrades to history storage.
                     history.seedIfEmpty(load(context));
-                    data = history.addTrendsAndRecord(WaHealthClient.fetch());
+                    data = history.addTrendsAndRecord(current);
                 }
                 save(context, data);
+                stage = "widget display";
                 for (int id : ids) render(context, manager, id, data, false, null);
             } catch (Exception ex) {
+                String detail = ex.getClass().getSimpleName();
+                String message = ex.getMessage();
+                if ("WA Health fetch".equals(stage) && ex instanceof IllegalStateException
+                        && message != null && message.matches("WA Health returned HTTP [0-9]{3}|Could only parse [0-9]+ hospital rows")) {
+                    detail = message;
+                }
+                android.util.Log.w("WAEDWidget", "Refresh failed at " + stage + ": " + detail);
                 EdData cached = load(context);
-                for (int id : ids) render(context, manager, id, cached, true, ex.getMessage());
+                for (int id : ids) render(context, manager, id, cached, true, stage + ": " + detail);
             } finally {
                 pending.finish();
             }
@@ -125,10 +137,10 @@ public class EdWidgetProvider extends AppWidgetProvider {
                 rv.setTextViewText(TREND_IDS[i], formatTrend(h.totalChange));
             }
             rv.setTextViewText(R.id.updated, (failed ? "Cached • " : "WA Health • ") + data.sourceTimestamp);
-            rv.setTextViewText(R.id.status, failed ? "Refresh failed — showing last saved data" : "Trend = total change since prior WA Health update • tap title for source");
+            rv.setTextViewText(R.id.status, failed ? "Refresh failed • " + error : "Trend = total change since prior WA Health update • tap title for source");
         } else {
             rv.setTextViewText(R.id.updated, failed ? "Couldn't load WA Health" : "Loading WA Health data…");
-            rv.setTextViewText(R.id.status, failed ? "Tap ↻ to try again" : "WA Health • Triage 4 average");
+            rv.setTextViewText(R.id.status, failed ? "Refresh failed • " + error : "WA Health • Triage 4 average");
         }
         manager.updateAppWidget(id, rv);
     }
