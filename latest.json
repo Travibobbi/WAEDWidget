@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-06T13:25:46.592Z",
+  "generated_at_utc": "2026-12-07T15:13:30.201Z",
   "source_dates": {
-    "wa-health-ed-daily": "2026-12-05",
-    "sjwa-response": "2026-12-05",
-    "sjwa-ramping": "2026-12-05"
+    "wa-health-ed-daily": "2026-12-06",
+    "sjwa-response": "2026-12-06",
+    "sjwa-ramping": "2026-12-06"
   },
-  "path": "snapshots/20261206T132546592Z-accd901a-40ae-413a-b02e-52c67e58918b.json.gz",
-  "sha256": "e873e4b0b65efe53b23f548c28a9183b602bb9b14dfbc8c7599b0b36f5c1e9a7",
-  "bytes": 18047482,
-  "observations": 31045,
-  "evidence_path": "captures/2026-12/20261206T132546592Z-accd901a-40ae-413a-b02e-52c67e58918b.json.gz",
-  "evidence_sha256": "c3a63c392c801209a9f9799faed36ca7c47a61b6657710e75bbe13ab5e642d67"
+  "path": "snapshots/20261207T151330201Z-be6466b3-176f-4416-a4d3-d13501f95074.json.gz",
+  "sha256": "a691132b9678f0e204d9088235b17b6fb75d22b7117d87c7ac6a75512db7d3e6",
+  "bytes": 18334016,
+  "observations": 31541,
+  "evidence_path": "captures/2026-12/20261207T151330201Z-be6466b3-176f-4416-a4d3-d13501f95074.json.gz",
+  "evidence_sha256": "ff1e1700dcb4679cee5ff92a31c34ef455a4d89f0a86849d439217f50d2c8a2d"
 }
