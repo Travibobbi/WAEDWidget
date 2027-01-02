@@ -11,6 +11,13 @@ function merge(previous,incoming,now){
  const fields=['schema_version','source_id','capture_id','captured_at_utc','source_refresh_utc','reporting_date','period_start','period_end','period_type','as_of_date','period_complete','establishment_id','establishment_name','establishment_kind','geography','ambulance_priority','metric_id','unit','value','status','comparison'];
  return [...map.values()].filter(o=>o.period_type==='month'||(o.as_of_date||o.reporting_date)>=cutoff).map(o=>Object.fromEntries(fields.filter(k=>o[k]!==undefined).map(k=>[k,o[k]])));
 }
+// The installed schema-v1 mobile reader uses the capture ID/time, reporting date,
+ // metric and period fields, but not these per-row metadata fields. Keep them in
+ // immutable evidence and recoverArchived(); only project the mobile snapshot.
+function mobileObservation(o){
+ const {schema_version,source_refresh_utc,establishment_kind,geography,...mobile}=o;
+ return mobile;
+}
 function writeNew(root,p,bytes){const f=path.join(root,Ed.cleanPath(p));fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,bytes,{flag:'wx'});}
 function capture(core,config){const files={};let pointer,m;try{m=core.capture({now:()=>new Date().toISOString(),uuid:()=>crypto.randomUUID(),sha256:hash,writeNew:(p,t)=>{if(files[p])throw Error('Duplicate capture file');files[p]=t;},publishLatest:p=>pointer=p,http:(url,body,headers)=>{
  const child=spawnSync(process.execPath,[__filename,'--http'],{input:JSON.stringify({url,body,headers}),encoding:'utf8',timeout:180000,maxBuffer:20*1024*1024});if(child.error||child.status)throw Error(child.error?.message||child.stderr);return JSON.parse(child.stdout);
@@ -65,7 +72,7 @@ function publish(root,captures,now=new Date().toISOString()){
  const previous=prior?JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root,prior.path)))).observations:[];
  const recovered=JSON.parse(fs.readFileSync(path.join(__dirname,'response-history.json'),'utf8')).observations;
  const observations=merge(previous,[...recovered,...recoverArchived(root,now),...captures.flatMap(c=>c.observations)],now);
- const data=Buffer.from(JSON.stringify({schema_version:1,generated_at_utc:now,source_dates:sources,observations}));if(data.length>24*1024*1024)throw Error('Feed exceeds mobile size budget');
+ const data=Buffer.from(JSON.stringify({schema_version:1,generated_at_utc:now,source_dates:sources,observations:observations.map(mobileObservation)}));if(data.length>24*1024*1024)throw Error('Feed exceeds mobile size budget');
  const compressed=zlib.gzipSync(data,{level:9}),snapshot='snapshots/'+id+'.json.gz';writeNew(root,snapshot,compressed);
  const pointer={schema_version:1,generated_at_utc:now,source_dates:sources,path:snapshot,sha256:hash(data),bytes:data.length,observations:observations.length,evidence_path:evidencePath,evidence_sha256:hash(evidence)};
  fs.writeFileSync(latestPath,JSON.stringify(pointer,null,2)+'\n');console.log(JSON.stringify(pointer));return pointer;
@@ -74,4 +81,4 @@ if(require.main===module){
  if(process.argv[2]==='--http') (async()=>{const {url,body,headers}=JSON.parse(fs.readFileSync(0,'utf8'));let last;for(let n=0;n<3;n++){try{const r=await fetch(url,{method:body?'POST':'GET',headers:{...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(45000)});if(r.status===429||r.status>=500)throw Error('HTTP '+r.status);process.stdout.write(JSON.stringify({status:r.status,text:await r.text()}));return;}catch(e){last=e;await new Promise(r=>setTimeout(r,2000*(n+1)));}}throw last;})().catch(e=>{console.error(e.message);process.exitCode=1;});
  else{const root=path.resolve(process.argv[2]),disk=process.argv[3];publish(root,disk?[fromDisk(path.join(disk,'ed')),fromDisk(path.join(disk,'sjwa'))]:[capture(Ed),capture(Sj,Config)]);}
 }
-module.exports={merge,key,publish,capture,recoverArchived};
+module.exports={merge,key,publish,capture,recoverArchived,mobileObservation};
