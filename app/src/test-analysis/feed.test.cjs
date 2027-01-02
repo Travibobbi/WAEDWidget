@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {merge,publish,capture,recoverArchived,key}=require('../../../scripts/feed/publish.cjs');
+const {merge,publish,capture,recoverArchived,key,mobileObservation}=require('../../../scripts/feed/publish.cjs');
 const now='2026-10-18T10:00:00Z';
 function observation(source,value=10){return {source_id:source,establishment_id:'hospital',metric_id:'wait',reporting_date:'2026-10-17',captured_at_utc:now,value};}
 test('feed preserves null revisions, distinct priorities and older monthly history',()=>{
@@ -72,4 +72,14 @@ test('recovery rejects corrupt evidence and ignores failed or warned captures',(
   c.files[Object.keys(c.files)[0]]+=' ';save(c);
   assert.throws(()=>recoverArchived(root,now),/checksum mismatch/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('mobile projection retains every observation and identifier used by the installed reader',()=>{
+ const o={...observation('wa-health-ed-daily',null),schema_version:1,capture_id:'raw-id',source_refresh_utc:now,establishment_kind:'hospital',geography:'metro',establishment_name:'Hospital',unit:'minutes',status:'missing',period_start:'2026-10-17',period_end:'2026-10-17',period_type:'day',as_of_date:'2026-10-17',period_complete:true};
+ const mobile=mobileObservation(o);
+ const {schema_version,source_refresh_utc,establishment_kind,geography,...expected}=o;
+ assert.deepEqual(mobile,expected);
+ assert.equal(key(mobile),key(o));
+ assert.equal(o.source_refresh_utc,now);
+ assert.equal(o.schema_version,1);
 });
